@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Select distinct video frames for vision",
+  "nodes": [
+    {
+      "id": "8e0052ef-7ac4-4e32-84f0-c2608cddcbb8",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "e7faf1ad-db4e-4aaf-ba48-6999261bcfb4",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"videoUrl\": \"https://developer.mozilla.org/shared-assets/videos/flower.mp4\",\n  \"mode\": \"smart\",\n  \"maxFrames\": 3,\n  \"maxSide\": 480\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "4d6b1d9e-adc3-464b-aad6-c0a4491f5b4a",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/RrLyB01lHhIyoHf8L/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "08090dc1-3a03-4ade-8dae-33ce6146846c",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.map(r=>({image:r.imageUrl,seconds:r.seconds,dimensions:r.width+' × '+r.height,sharpness:r.sharpness}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "146c780f-ac35-4578-9fe1-2fd783b652be",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Select distinct video frames for vision\nUse a direct public MP4 or WebM, not a player page. Three is a ceiling. Save images before storage expires.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/video-frame-extractor-ai-vision-optimizer)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
