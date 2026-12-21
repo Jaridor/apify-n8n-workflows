@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Shortlist SaaS comparison keywords",
+  "nodes": [
+    {
+      "id": "a3dba495-f8c2-41bc-bd8f-040b90a22f03",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "036945f9-deeb-4582-a342-87681a716b3c",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"project\": \"example-saas-alternatives\",\n  \"country\": \"us\",\n  \"language\": \"en\",\n  \"seeds\": \"hubspot alternatives\\nsalesforce alternatives\\nzoho alternatives\",\n  \"watch\": \"free\\ncheap\\nopen source\",\n  \"preview\": true\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "e6c4e41a-22eb-4ea9-b729-2d38461d891c",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/e7lwT5vQZGh0bhrOQ/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "e2e0b933-9a58-4187-ad80-e590ea35ed35",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.filter(r=>r.watchMatch).map(r=>({topic:r.suggestion,phrase:r.watchMatch,seed:r.seed,position:r.rank}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "990e2439-60a1-4fad-8895-9ece15b60d9c",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Shortlist SaaS comparison keywords\nUS English suggestions with free, cheap or open source. Preview does not save history. This does not measure traffic.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/autocomplete-keyword-monitor)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
