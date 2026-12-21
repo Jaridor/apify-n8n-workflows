@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Review CRM changes by email",
+  "nodes": [
+    {
+      "id": "b2866a31-e13b-45f0-a05d-7bf59a9c1eb3",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "d4cfb929-5a7e-4bed-977b-b1d31f2bec52",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"previous\": [\n    {\n      \"email\": \"alex@example.com\",\n      \"company\": \"Atlas\",\n      \"notes\": \"Call Friday\",\n      \"owner\": \"Sam\"\n    },\n    {\n      \"email\": \"lee@example.com\",\n      \"company\": \"Beacon\"\n    }\n  ],\n  \"current\": [\n    {\n      \"email\": \"ALEX@example.com\",\n      \"company\": \"Atlas Labs\",\n      \"notes\": \"\",\n      \"owner\": \"Import\"\n    },\n    {\n      \"email\": \"jo@example.com\",\n      \"company\": \"Cedar\"\n    },\n    {\n      \"email\": \"JO@example.com\",\n      \"company\": \"Cedar\"\n    }\n  ],\n  \"keys\": [\n    \"email\"\n  ],\n  \"mode\": \"email\",\n  \"preserve\": [\n    \"notes\",\n    \"owner\"\n  ],\n  \"view\": \"review\"\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "3d45663c-f645-4e2d-a32b-6a38f94656f9",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/3FSlI48HJ6gVwERJS/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "64ccb161-bc80-482b-b5fe-e45953aa4f21",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.map(r=>({email:r.key[0],status:r.status,sourceRow:r.rowNumber??null,company:r.proposed?.company??r.record?.company??r.before?.company,owner:r.proposed?.owner,notes:r.proposed?.notes,conflicts:(r.protectedConflicts||[]).join(', ')}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "65cf27ee-ab8f-45a0-bd3a-8fa66d7ec1c6",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Review CRM changes by email\nA saved owner and note survive an incoming change. Two conflicting rows go to review. A missing row is not a deletion. When customizing, include every protected column, including opt-outs.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/dataset-merge-deduplicate-change-tracker)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
