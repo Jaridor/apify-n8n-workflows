@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Group syndicated stories before AI summaries",
+  "nodes": [
+    {
+      "id": "c7be74dc-13b1-46fe-a561-1e33c8aa2768",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "77fc9290-176b-4d5b-b2ab-7b74a6164c5c",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"items\": [\n    {\n      \"title\": \"Sofia opens new electric bus depot\",\n      \"url\": \"https://example.org/bus?utm_source=news\"\n    },\n    {\n      \"title\": \"Sofia opens new electric bus depot today\",\n      \"link\": \"https://example.net/city\"\n    },\n    {\n      \"title\": \"Another headline for the same article\",\n      \"url_overridden_by_dest\": \"https://example.org/bus\"\n    },\n    {\n      \"title\": \"Sofia opens 3 new electric bus depots\",\n      \"url\": \"https://example.com/three\"\n    }\n  ]\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "3cb4fdc7-4d16-4b6c-8fcc-c2cdcf768cd0",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dRfva75VLU4hdc7NY/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "740788a9-e2c5-413f-86aa-5f2cc0963ffe",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.map(r=>({headline:r.title,summaryInput:r.url,sourceLinks:r.sources.map(s=>s.url),groupSize:r.inputCount}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "8250559d-7466-42f0-936a-315b4049b85d",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Group syndicated stories before AI summaries\nFour articles become two summaries to prepare. Keep all source links. Supply one array of articles per run.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/rss-news-deduplicator-for-n8n-ai-briefings)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
