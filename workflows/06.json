@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Label screenshots by actual timestamp",
+  "nodes": [
+    {
+      "id": "d2c555b0-75cd-454a-b514-eb23d1fd7e2f",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "02c622d9-4110-43d5-b4d8-8fd3579f2ecd",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"videoUrl\": \"https://developer.mozilla.org/shared-assets/videos/flower.mp4\",\n  \"mode\": \"timestamps\",\n  \"timestamps\": \"0,1.5,3\",\n  \"maxFrames\": 3,\n  \"maxSide\": 480\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "bffe2d2f-a9b0-47a4-bbb4-8299aca85dd8",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/RrLyB01lHhIyoHf8L/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "1cd6701f-ec72-436e-9eba-eddc28a25352",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nconst requests=$('Sample input').first().json.timestamps.split(',').map(Number); if(requests.length!==rows.length||requests.some((v,i)=>!Number.isFinite(v)||(i>0&&v<=requests[i-1])))throw Error('Use ascending unique timestamps and check the returned count');\nfunction processRows(){return rows.map((r,i)=>({requested:requests[i]??null,actual:r.seconds,offsetMs:requests[i]==null?null:Math.round((r.seconds-requests[i])*1000),image:r.imageUrl}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "d0fb7e83-65ea-49d6-84d5-3719118d7837",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Label screenshots by actual timestamp\nRequest 0, 1.5 and 3 seconds. The nearest available frame can differ. Keep timestamps in ascending order for this comparison.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/video-frame-extractor-ai-vision-optimizer)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
