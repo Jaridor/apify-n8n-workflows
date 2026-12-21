@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Audit brand mentions without backlinks",
+  "nodes": [
+    {
+      "id": "ed6e5edd-4abe-4247-8e83-dfa6f7f128ff",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "2ea07a1a-8359-4a2c-801d-1a47989b6b80",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"project\": \"sample-invoice\",\n  \"preview\": true,\n  \"changesOnly\": false,\n  \"ownedDomains\": [\n    \"invoice.example\"\n  ],\n  \"competitorDomains\": [\n    \"rival.example\"\n  ],\n  \"rows\": [\n    {\n      \"query\": \"Which invoicing app supports recurring payments?\",\n      \"brand\": \"Sample invoice\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 1,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": true,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/features\"\n        },\n        {\n          \"url\": \"https://reviews.example/invoice\"\n        }\n      ]\n    },\n    {\n      \"query\": \"Which invoicing app supports recurring payments?\",\n      \"brand\": \"Sample invoice\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 2,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": true,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/faq\"\n        },\n        {\n          \"url\": \"https://reviews.example/invoice\"\n        }\n      ]\n    },\n    {\n      \"query\": \"Which invoicing app supports recurring payments?\",\n      \"brand\": \"Sample invoice\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 3,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": true,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/fees\"\n        },\n        {\n          \"url\": \"https://reviews.example/invoice\"\n        }\n      ]\n    }\n  ]\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "4b07ad11-37d3-420e-97a2-9d1da19867c1",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/OhByWVAvlIb4vhyY1/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.03",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "5f669c12-bdc2-443c-86c0-91b369b7a491",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return [...new Set(rows.map(r=>r.query))].map(query=>rows.find(r=>r.query===query)).map(r=>({query:r.query,mentions:r.brandMentions,citations:r.ownedCitations,review:r.brandMentions>0&&r.ownedCitations===0}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "7ab854f9-800a-431b-848c-7d7e4bf9c4bf",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Audit brand mentions without backlinks\nA fictional invoicing brand appears three times without an owned link. Compare mentions with citations at prompt level.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.03. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/ai-citation-change-monitor)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
