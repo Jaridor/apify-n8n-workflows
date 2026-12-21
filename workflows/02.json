@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Find new businesses by place ID",
+  "nodes": [
+    {
+      "id": "93eca543-baa3-4cfc-98b4-544234be5165",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "69146461-17f5-4b09-b006-7c29e89de9d7",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"previous\": [\n    {\n      \"placeId\": \"A\",\n      \"name\": \"Acorn\"\n    }\n  ],\n  \"current\": [\n    {\n      \"placeId\": \"A\",\n      \"name\": \"Acorn\"\n    },\n    {\n      \"placeId\": \"B\",\n      \"name\": \"Birch\"\n    }\n  ],\n  \"keys\": [\n    \"placeId\"\n  ],\n  \"mode\": \"exact\",\n  \"view\": \"new\"\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "f707e2b9-73eb-4f82-8f0a-024996a51ebc",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/3FSlI48HJ6gVwERJS/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "3c266bf0-cbe0-4f2a-aadc-6c464c6f84e8",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.map(r=>({...r,action:'Review new business'}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "1520fb23-a97f-47ef-87b5-dba8b1375c34",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Find new businesses by place ID\nOnly B is new. Replace both arrays with complete snapshots and keep placeId as a string.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/dataset-merge-deduplicate-change-tracker)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
