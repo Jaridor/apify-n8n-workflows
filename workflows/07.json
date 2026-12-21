@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Find competitor domains cited across three answers",
+  "nodes": [
+    {
+      "id": "efd123fc-2eb6-4c17-b829-9fe0fe7e8cfb",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "1fd009d2-afea-4873-97f3-024c71d42cd9",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"project\": \"sample-crm\",\n  \"preview\": true,\n  \"changesOnly\": false,\n  \"ownedDomains\": [\n    \"crm.example\"\n  ],\n  \"competitorDomains\": [\n    \"rival.example\"\n  ],\n  \"rows\": [\n    {\n      \"query\": \"Which CRM suits a small sales team?\",\n      \"brand\": \"Sample crm\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 1,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": true,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/pricing\"\n        },\n        {\n          \"url\": \"https://reviews.example/crm\"\n        }\n      ]\n    },\n    {\n      \"query\": \"Which CRM suits a small sales team?\",\n      \"brand\": \"Sample crm\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 2,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": false,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/pricing\"\n        },\n        {\n          \"url\": \"https://reviews.example/crm\"\n        }\n      ]\n    },\n    {\n      \"query\": \"Which CRM suits a small sales team?\",\n      \"brand\": \"Sample crm\",\n      \"engine\": \"chatgpt\",\n      \"model\": \"synthetic\",\n      \"country\": \"US\",\n      \"language_code\": \"en\",\n      \"route\": \"web\",\n      \"repeat\": 3,\n      \"status\": \"answered\",\n      \"reads_in_run\": 3,\n      \"brand_mentioned\": false,\n      \"brand_cited\": false,\n      \"sources\": [\n        {\n          \"url\": \"https://rival.example/demo\"\n        },\n        {\n          \"url\": \"https://reviews.example/crm\"\n        }\n      ]\n    }\n  ]\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "38605587-dc39-424b-a5fb-fc87db6ae2d1",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/OhByWVAvlIb4vhyY1/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.03",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "97977199-57ac-46ec-a4ee-feee8c7ed7f4",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return [...new Set(rows.filter(r=>r.competitorGap&&r.ownership==='competitor').map(r=>r.domain))].map(domain=>({domain,pages:rows.filter(r=>r.domain===domain).map(r=>r.page),reads:rows.find(r=>r.domain===domain).domainReads}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "60ec0c89-416c-4e54-9b88-74d2736d9728",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Find competitor domains cited across three answers\nThree fictional answers for one prompt. Inspect the rival domain across all pages. Supply your own answers, no AI calls are made.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.03. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/ai-citation-change-monitor)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
