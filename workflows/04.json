@@ -1,0 +1,119 @@
+{
+  "name": "Jaridor | Remove tracked URLs without merging headlines",
+  "nodes": [
+    {
+      "id": "70ebe3eb-a82d-40da-95c9-04df024b5d1b",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "c928a576-580d-4f26-8936-04bb3974a087",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"items\": [\n    {\n      \"title\": \"Sofia opens new electric bus depot\",\n      \"url\": \"https://example.org/bus?utm_source=news\"\n    },\n    {\n      \"title\": \"Sofia opens new electric bus depot today\",\n      \"link\": \"https://example.net/city\"\n    },\n    {\n      \"title\": \"Another headline for the same article\",\n      \"url_overridden_by_dest\": \"https://example.org/bus\"\n    },\n    {\n      \"title\": \"Sofia opens 3 new electric bus depots\",\n      \"url\": \"https://example.com/three\"\n    }\n  ],\n  \"exactUrlsOnly\": true\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "da6b206b-ad04-4f2e-a3c7-a944001147ed",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dRfva75VLU4hdc7NY/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.01",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "0558df29-a0f4-4edf-92c5-4df8950ed40c",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nfunction processRows(){return rows.map(r=>({cleanUrl:r.url,title:r.title,copiesRemoved:r.inputCount-1}))}\nreturn processRows().map(json=>({json}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    },
+    {
+      "id": "7331e450-a866-4bc9-96cc-cecde4412798",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Remove tracked URLs without merging headlines\nFour articles become three links. Use this stricter rule for news where similar headlines can describe different events.\n\nSelect Header Auth in Compare on Apify. Store Authorization with value Bearer YOUR_APIFY_TOKEN in credentials only. Actor charge cap $0.01. No automatic writes.\n\n[View input and pricing](https://apify.com/jaridor/rss-news-deduplicator-for-n8n-ai-briefings)",
+        "width": 925,
+        "height": 255
+      },
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
