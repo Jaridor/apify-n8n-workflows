@@ -2,6 +2,8 @@
 
 Start with [syndicated news](workflows/03.json) if your summarizer processes the same article twice. Use [URL-only matching](workflows/04.json) when merging related headlines would hide important updates.
 
+**Want to check the output before importing a workflow?** [See how four articles become two stories](https://github.com/Jaridor/apify-integration-examples#try-four-articles-in-apify). You can inspect the sample without an account or use the [Python, JavaScript, Google Sheets and Make.com examples](https://github.com/Jaridor/apify-integration-examples) without n8n.
+
 ## Run a sample
 
 1. Download one JSON file and import it into n8n using Import from File. A self-hosted instance works.
