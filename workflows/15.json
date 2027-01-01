@@ -1,0 +1,104 @@
+{
+  "name": "Jaridor | Review CRM conflicts and rejected rows",
+  "nodes": [
+    {
+      "id": "d5143b84-55a7-4458-a670-9ae54580a2cd",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "35913d26-f54e-4a4f-9438-58be559e9bd6",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"previousCsv\": \"E-mail Address\\tRegistered\\tCity\\tNotes\\nA@example.org\\tYes\\tSofia\\tCalled\\nb@example.org\\tNo\\tLondon\\tPending\",\n  \"currentCsv\": \"email\\tregistered\\tcity\\tnotes\\na@example.org\\tNo\\tPlovdiv\\t\\nbad\\tNo\\tParis\\tReview\\nc@example.org\\tYes\\tParis\\tNew\",\n  \"detectKey\": true,\n  \"invalidKeys\": \"review\",\n  \"preview\": true\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "8a52d6a7-805c-4fef-aec4-e45baec8f13e",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/3FSlI48HJ6gVwERJS/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "d551ef12-98c8-4d4c-8986-28a585b01ebb",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nreturn rows.filter(r=>[\"invalid_key\",\"duplicate_review\"].includes(r.status)||r.protectedConflicts?.length||r.ignoredBlanks?.length).map(r=>({json:r}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
