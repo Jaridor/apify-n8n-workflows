@@ -1,0 +1,104 @@
+{
+  "name": "Jaridor | Check stock changes by SKU and warehouse",
+  "nodes": [
+    {
+      "id": "851d3d24-ecfd-4857-9165-4cbb07a2d2ee",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "4ab9ede8-5300-44ea-a8e0-d9f0b0d07a6d",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{\n  \"previous\": [\n    {\n      \"sku\": \"S1\",\n      \"warehouse\": \"A\",\n      \"qty\": 7\n    },\n    {\n      \"sku\": \"S1\",\n      \"warehouse\": \"B\",\n      \"qty\": 4\n    }\n  ],\n  \"current\": [\n    {\n      \"sku\": \"S1\",\n      \"warehouse\": \"A\",\n      \"qty\": 5\n    },\n    {\n      \"sku\": \"S1\",\n      \"warehouse\": \"C\",\n      \"qty\": 2\n    }\n  ],\n  \"keys\": [\n    \"sku\",\n    \"warehouse\"\n  ],\n  \"mode\": \"exact\",\n  \"view\": \"review\",\n  \"preview\": true\n}}];"
+      },
+      "position": [
+        230,
+        300
+      ]
+    },
+    {
+      "id": "e99b71bc-f607-4f64-b4b6-71624ed6e790",
+      "name": "Compare on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/3FSlI48HJ6gVwERJS/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "id": "bbd0a0e4-5e7a-4494-bae4-7fbf4cf0bc7c",
+      "name": "Review results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows=$input.all().flatMap(i=>[i.json].flat());\nreturn rows.map(r=>({json:{key:r.key,status:r.status,saved:r.before?.qty??null,incoming:r.incoming?.qty??null,delta:Number.isFinite(r.before?.qty)&&Number.isFinite(r.incoming?.qty)?r.incoming.qty-r.before.qty:null,review:r.status!==\"changed\",evidence:r}}));"
+      },
+      "position": [
+        730,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Compare on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare on Apify": {
+      "main": [
+        [
+          {
+            "node": "Review results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
