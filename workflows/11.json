@@ -1,0 +1,138 @@
+{
+  "name": "Jaridor | RSS headlines to Google keyword checks",
+  "nodes": [
+    {
+      "id": "ee73f28b-345f-426f-bc8b-240207482138",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "c4dcebb0-d57f-4ebb-90a8-1eabd54c72d4",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"items\": [\n    {\n      \"title\": \"Sofia opens new electric bus depot\",\n      \"url\": \"https://example.org/bus?utm_source=news\"\n    },\n    {\n      \"title\": \"Sofia opens new electric bus depot today\",\n      \"link\": \"https://example.net/city\"\n    },\n    {\n      \"title\": \"Another headline for the same article\",\n      \"url_overridden_by_dest\": \"https://example.org/bus\"\n    },\n    {\n      \"title\": \"Sofia opens 3 new electric bus depots\",\n      \"url\": \"https://example.com/three\"\n    }\n  ],\n  \"windowHours\": 48,\n  \"similarity\": 0.72\n}}];"
+      },
+      "position": [
+        245,
+        300
+      ]
+    },
+    {
+      "id": "5f278451-1d9f-4df0-9ccb-19da21dc7d81",
+      "name": "Group RSS stories",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dRfva75VLU4hdc7NY/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        490,
+        300
+      ]
+    },
+    {
+      "id": "56b38a8d-d20d-4b4c-b975-4466f8a29e63",
+      "name": "Prepare next request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows = $input.all().flatMap(item => [item.json].flat());\nconst topics = [\"electric bus\"];\nconst texts = rows.filter(r => true).map(r => String(r.title || \"\").toLowerCase());\nconst selected = [...new Set(topics.map(t => t.trim().toLowerCase()))].filter(t => t && texts.some(s => s.includes(t)));\nif (!selected.length) return [];\nif (selected.length > 10 || selected.some(t => t.length > 120 || /[\\r\\n]/.test(t))) throw Error(\"Use up to ten short phrases.\");\nreturn [{json:{seeds:selected.join(\"\\n\"),country:\"us\",language:\"en\",preview:true,project:\"jaridor-demo\",maxQueries:selected.length}}];"
+      },
+      "position": [
+        735,
+        300
+      ]
+    },
+    {
+      "id": "7177c4f7-b9a3-4b42-bead-2763ab8b0f30",
+      "name": "Check Google suggestions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/e7lwT5vQZGh0bhrOQ/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        980,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Group RSS stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group RSS stories": {
+      "main": [
+        [
+          {
+            "node": "Prepare next request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare next request": {
+      "main": [
+        [
+          {
+            "node": "Check Google suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
