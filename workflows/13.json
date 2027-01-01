@@ -1,0 +1,138 @@
+{
+  "name": "Jaridor | US and UK keyword rank comparison",
+  "nodes": [
+    {
+      "id": "6a515e73-5c94-4c7a-a75c-e1e56d16794e",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "abdb8337-e7a4-4090-8276-57659149cc50",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"csvText\": \"keyword\\ncrm software\",\n  \"countries\": \"us,gb\",\n  \"languages\": \"en\",\n  \"preview\": true,\n  \"project\": \"jaridor-demo\",\n  \"maxQueries\": 2\n}}];"
+      },
+      "position": [
+        245,
+        300
+      ]
+    },
+    {
+      "id": "6e296723-8c8d-4003-b469-455ad5405ae0",
+      "name": "Check Google suggestions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/e7lwT5vQZGh0bhrOQ/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        490,
+        300
+      ]
+    },
+    {
+      "id": "a4946bb8-6fb4-4ed6-b5be-bf219c511777",
+      "name": "Prepare next request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows = $input.all().flatMap(item => [item.json].flat());\nconst market = c => rows.filter(r=>r.country===c && r.language===\"en\" && r.rank>0).map(({seed,suggestion,rank})=>({seed,suggestion,rank}));\nconst previous=market(\"us\"), current=market(\"gb\");\nif (!previous.length || !current.length || previous.length+current.length>80 || new Set([...previous,...current].map(r=>r.seed)).size!==1) throw Error(\"Use one shared seed, both countries and at most 80 ranked rows.\");\nreturn [{json:{previous,current,keys:[\"seed\",\"suggestion\"],mode:\"exact\",view:\"review\",includeUnchanged:true,preserve:[]}}];"
+      },
+      "position": [
+        735,
+        300
+      ]
+    },
+    {
+      "id": "b9608419-7719-4916-b923-29a78fbeb9d5",
+      "name": "Compare ranks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/3FSlI48HJ6gVwERJS/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        980,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Check Google suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Google suggestions": {
+      "main": [
+        [
+          {
+            "node": "Prepare next request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare next request": {
+      "main": [
+        [
+          {
+            "node": "Compare ranks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
