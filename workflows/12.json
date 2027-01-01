@@ -1,0 +1,138 @@
+{
+  "name": "Jaridor | Competitor citation gaps to Google keywords",
+  "nodes": [
+    {
+      "id": "d63a362b-7814-44d9-9b78-eee38a9758ab",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "d9489273-3e36-4024-b47a-f86cec4af5ea",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"demo\": true,\n  \"preview\": true\n}}];"
+      },
+      "position": [
+        245,
+        300
+      ]
+    },
+    {
+      "id": "5f565fd8-2153-48c7-bcb2-1dbfbcfb86d2",
+      "name": "Analyze citation evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/OhByWVAvlIb4vhyY1/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        490,
+        300
+      ]
+    },
+    {
+      "id": "6ce1a2e1-7225-4e79-8d3c-5abde386edd0",
+      "name": "Prepare next request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows = $input.all().flatMap(item => [item.json].flat());\nconst topics = [\"crm\"];\nconst texts = rows.filter(r => r.competitorGap === true).map(r => String(r.query || \"\").toLowerCase());\nconst selected = [...new Set(topics.map(t => t.trim().toLowerCase()))].filter(t => t && texts.some(s => s.includes(t)));\nif (!selected.length) return [];\nif (selected.length > 10 || selected.some(t => t.length > 120 || /[\\r\\n]/.test(t))) throw Error(\"Use up to ten short phrases.\");\nreturn [{json:{seeds:selected.join(\"\\n\"),country:\"us\",language:\"en\",preview:true,project:\"jaridor-demo\",maxQueries:selected.length}}];"
+      },
+      "position": [
+        735,
+        300
+      ]
+    },
+    {
+      "id": "527a5536-f0f2-4e94-948e-3f307237659c",
+      "name": "Check Google suggestions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/e7lwT5vQZGh0bhrOQ/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        980,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Analyze citation evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze citation evidence": {
+      "main": [
+        [
+          {
+            "node": "Prepare next request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare next request": {
+      "main": [
+        [
+          {
+            "node": "Check Google suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
