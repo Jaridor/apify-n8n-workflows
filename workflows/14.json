@@ -1,0 +1,104 @@
+{
+  "name": "Jaridor | Prioritize lost citations and rival coverage",
+  "nodes": [
+    {
+      "id": "c61eb5d6-57c2-46d7-9b9a-6d2829038f53",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "ac98ecb2-d5d5-4d69-93ae-b4710014bd3a",
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json: {\n  \"demo\": true,\n  \"preview\": true\n}}];"
+      },
+      "position": [
+        245,
+        300
+      ]
+    },
+    {
+      "id": "1bb2e9c6-e132-415c-b90d-134918336b4a",
+      "name": "Analyze citation evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/OhByWVAvlIb4vhyY1/run-sync-get-dataset-items?format=json&maxTotalChargeUsd=0.02",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 315000
+        }
+      },
+      "position": [
+        490,
+        300
+      ]
+    },
+    {
+      "id": "79d882ae-c805-4f2f-a337-9cf1e83d1738",
+      "name": "Review citation risks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const rows = $input.all().flatMap(item => [item.json].flat());\nconst result = new Map();\nfor (const r of rows) {\n  const loss=r.ownership===\"owned\" && r.event===\"no longer recurring\";\n  if (!loss && !r.competitorGap && !(r.mentionOnlyReads>0)) continue;\n  const key=JSON.stringify([r.brand,r.query,r.engine,r.route,r.model,r.country,r.language_code]);\n  if(!result.has(key)) result.set(key,{brand:r.brand,query:r.query,engine:r.engine,route:r.route,model:r.model,country:r.country,language:r.language_code,reviewScore:r.reviewScore??null,unlinked:r.mentionOnlyReads??null,rivals:[],lost:[]});\n  const item=result.get(key);\n  if(r.competitorGap && !item.rivals.includes(r.domain))item.rivals.push(r.domain);\n  if(loss)item.lost.push(r.page);\n}\nreturn [...result.values()].sort((a,b)=>(b.reviewScore??-1)-(a.reviewScore??-1)).map(json=>({json}));"
+      },
+      "position": [
+        735,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Analyze citation evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze citation evidence": {
+      "main": [
+        [
+          {
+            "node": "Review citation risks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
